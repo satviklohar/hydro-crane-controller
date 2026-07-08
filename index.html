@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Crane Controller</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===== FAKE PHONE STATUS BAR ===== -->
+  <div id="status-bar" class="status-bar on-dark">
+    <span id="status-time" class="status-time">9:41</span>
+    <div class="status-icons">
+      <svg class="icon-signal" viewBox="0 0 18 12" width="18" height="12">
+        <rect x="0" y="8" width="3" height="4" rx="0.5" fill="currentColor"/>
+        <rect x="5" y="5.5" width="3" height="6.5" rx="0.5" fill="currentColor"/>
+        <rect x="10" y="3" width="3" height="9" rx="0.5" fill="currentColor"/>
+        <rect x="15" y="0" width="3" height="12" rx="0.5" fill="currentColor"/>
+      </svg>
+      <svg class="icon-wifi" viewBox="0 0 16 12" width="16" height="12">
+        <path d="M8 11.5a1.3 1.3 0 1 1 0-2.6 1.3 1.3 0 0 1 0 2.6Z" fill="currentColor"/>
+        <path d="M4.2 7.6a5.4 5.4 0 0 1 7.6 0" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+        <path d="M1.5 4.7a9.4 9.4 0 0 1 13 0" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+      </svg>
+      <span class="icon-battery">
+        <span class="icon-battery-body"><span class="icon-battery-fill"></span></span>
+        <span class="icon-battery-nub"></span>
+      </span>
+    </div>
+  </div>
+
+  <!-- ===== START SCREEN ===== -->
+  <section id="start-screen" class="screen active">
+    <div class="start-bg" aria-hidden="true">
+      <svg viewBox="0 0 800 800" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <filter id="contour-wobble" x="-20%" y="-20%" width="140%" height="140%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.012 0.016" numOctaves="2" seed="6" result="noise"/>
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="46"/>
+          </filter>
+        </defs>
+        <rect width="800" height="800" fill="#120f16"/>
+        <g filter="url(#contour-wobble)" fill="none" stroke="#ff6b57" stroke-width="1.4" opacity="0.55">
+          <g>
+            <circle cx="160" cy="220" r="30"/>
+            <circle cx="160" cy="220" r="60"/>
+            <circle cx="160" cy="220" r="95"/>
+            <circle cx="160" cy="220" r="135" stroke-dasharray="3 6"/>
+            <circle cx="160" cy="220" r="180"/>
+          </g>
+          <g>
+            <circle cx="420" cy="120" r="24"/>
+            <circle cx="420" cy="120" r="52"/>
+            <circle cx="420" cy="120" r="86" stroke-dasharray="3 6"/>
+            <circle cx="420" cy="120" r="124"/>
+          </g>
+          <g>
+            <circle cx="120" cy="560" r="36"/>
+            <circle cx="120" cy="560" r="72"/>
+            <circle cx="120" cy="560" r="112"/>
+            <circle cx="120" cy="560" r="156" stroke-dasharray="3 6"/>
+          </g>
+          <g>
+            <circle cx="460" cy="480" r="20"/>
+            <circle cx="460" cy="480" r="48"/>
+            <circle cx="460" cy="480" r="80"/>
+            <circle cx="460" cy="480" r="118" stroke-dasharray="3 6"/>
+            <circle cx="460" cy="480" r="160"/>
+            <circle cx="460" cy="480" r="205"/>
+          </g>
+          <g>
+            <circle cx="300" cy="700" r="26"/>
+            <circle cx="300" cy="700" r="58"/>
+            <circle cx="300" cy="700" r="94" stroke-dasharray="3 6"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <div class="start-card">
+      <div class="crane-icon">🏗️</div>
+      <h1>Crane Control</h1>
+      <p class="subtitle">Enter your name to take the operator seat</p>
+      <form id="name-form" autocomplete="off">
+        <input id="name-input" type="text" placeholder="Your name" maxlength="20" required>
+        <button type="submit">Start Operating</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===== CONTROLLER SCREEN ===== -->
+  <section id="controller-screen" class="screen">
+    <div id="toast" class="toast"></div>
+
+    <header class="hud">
+      <div class="hud-item">
+        <span class="hud-label">Operator</span>
+        <span id="operator-name" class="hud-value">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Slew</span>
+        <span id="angle-readout" class="hud-value">0°</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Reach</span>
+        <span id="reach-readout" class="hud-value">50%</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Hook</span>
+        <span id="load-status" class="hud-value" style="color:#22c55e">Open</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Time</span>
+        <span id="timer-readout" class="hud-value">00:00</span>
+      </div>
+      <button id="exit-btn" class="exit-btn" title="Switch operator">↩</button>
+    </header>
+
+    <div class="power-row">
+      <button id="power-toggle" class="power-toggle" aria-pressed="false">
+        <span class="power-toggle-track"><span class="power-toggle-thumb"></span></span>
+        <span class="power-toggle-label">Power</span>
+      </button>
+      <button id="estop-btn" class="estop-btn" title="Emergency stop">STOP</button>
+    </div>
+
+    <div class="trolley-track">
+      <div class="rail"></div>
+      <div id="rope-indicator" class="rope-indicator">
+        <div class="pulley-mount"></div>
+        <svg class="rope-svg" viewBox="0 0 40 170">
+          <line id="rope-line" x1="20" y1="0" x2="20" y2="60" stroke="#c2c7de" stroke-width="3" stroke-linecap="round"/>
+          <g id="hook-group" transform="translate(20 60)">
+            <path d="M 0 0 L -8 10 L 0 18 L 8 10 Z" fill="none" stroke="#6366f1" stroke-width="3" stroke-linejoin="round"/>
+            <path id="hook-left" d="M -8 10 L -13 0" fill="none" stroke="#6366f1" stroke-width="3" stroke-linecap="round"/>
+            <path id="hook-right" d="M 8 10 L 13 0" fill="none" stroke="#6366f1" stroke-width="3" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="joystick-wrap">
+        <div class="joystick-dial">
+          <span class="dir-label dir-n">N</span>
+          <span class="dir-label dir-s">S</span>
+          <span class="dir-label dir-e">E</span>
+          <span class="dir-label dir-w">W</span>
+          <div id="joystick-base" class="joystick-base">
+            <div class="joystick-well"></div>
+            <div id="joystick-shadow" class="joystick-shadow"></div>
+            <div id="joystick-stick" class="joystick-stick">
+              <div class="stick-cap"></div>
+            </div>
+          </div>
+        </div>
+        <span class="control-label">Slew &amp; Hoist</span>
+      </div>
+
+      <div class="action-buttons">
+        <button id="grab-btn" class="action-btn grab">GRAB</button>
+        <button id="release-btn" class="action-btn release">RELEASE</button>
+      </div>
+
+      <div class="joystick-wrap">
+        <div class="joystick-dial joystick-dial--pink">
+          <span class="dir-label dir-n">N</span>
+          <span class="dir-label dir-s">S</span>
+          <span class="dir-label dir-e">E</span>
+          <span class="dir-label dir-w">W</span>
+          <div id="joystick2-base" class="joystick-base">
+            <div class="joystick-well"></div>
+            <div id="joystick2-shadow" class="joystick-shadow"></div>
+            <div id="joystick2-stick" class="joystick-stick">
+              <div class="stick-cap"></div>
+            </div>
+          </div>
+        </div>
+        <span class="control-label">Trolley &amp; Reach</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FAKE PHONE HOME INDICATOR ===== -->
+  <div id="home-indicator" class="home-indicator on-dark"><span></span></div>
+
+<script src="script.js"></script>
+</body>
+</html>
